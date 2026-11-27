@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>NBA Odds Alert</title>
+<meta name="theme-color" content="#0d1b2a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Odds Alert">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,400..800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a courtside scoreboard — terse, numeric, urgent only when it matters
+   IDEA: an arena ticker board; value alerts light up like a shot clock
+   PICTURE: the live board itself — game cards with every book's line, best price lit
+   COLOUR and TYPE: court-night navy, hardwood orange accent, signal green for value; Archivo wide
+   LAYOUT: alerts on top, games stacked, settings folded at the bottom */
+:root{color-scheme:dark;--bg:#0d1b2a;--card:#132639;--line:#22405c;--ink:#eef3f8;--mute:#93a8bd;--acc:#ff8a1f;--good:#2ee59d;--bad:#ff5a5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+.wrap{max-width:760px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h1{font-stretch:118%;font-weight:800;font-size:28px;line-height:1.05;margin:6px 0}
+h1 span{color:var(--acc)}
+h2{font-size:17px;font-stretch:112%;margin:22px 0 8px}
+.status{color:var(--mute);font-size:13px}
+button{font:inherit;font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.banner{border-radius:12px;padding:12px 14px;margin:12px 0;font-size:14px;background:#1d3550;border:1px solid var(--line)}
+.banner.warn{border-color:var(--acc)}
+.alert{background:linear-gradient(135deg,#0f3d2e,#132639);border:1px solid var(--good);border-radius:14px;padding:14px;margin:10px 0}
+.alert b{color:var(--good)}
+.alert .big{font-size:26px;font-weight:800;font-stretch:115%;white-space:nowrap}
+.game{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:10px 0}
+.game.hot{border-color:var(--good);box-shadow:0 0 0 1px var(--good)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mute)}
+.pill{font-size:12px;font-weight:700;padding:3px 9px;border-radius:99px;background:#22405c;color:var(--ink);white-space:nowrap}
+.pill.live{background:var(--bad)}.pill.val{background:var(--good);color:#002a1a}.pill.fav{background:#3a2a10;color:var(--acc)}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;margin:10px 0 6px;font-size:18px;font-weight:700}
+.teams .sc{font-size:22px;font-stretch:115%;text-align:right;font-variant-numeric:tabular-nums}
+.trail{color:var(--bad)}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+th,td{padding:7px 6px;border-top:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--mute);font-weight:600;font-size:12px}
+td.best{color:var(--good);font-weight:800}
+.foot{font-size:13px;color:var(--mute);margin-top:8px}
+.scroll{overflow-x:auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 14px;margin:22px 0}
+summary{min-height:44px;display:flex;align-items:center;font-weight:700;cursor:pointer}
+label{display:block;font-size:14px;color:var(--mute);margin:12px 0 4px}
+input,select{font:inherit;font-size:16px;width:100%;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0}
+.small{font-size:13px;color:var(--mute)}
+.watch{min-height:38px;padding:0 12px;font-size:14px}
+.watch.on{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+.game.picked{border-color:var(--acc)}.game.hot{border-color:var(--good)}
+.books{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px}
+.chk{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;color:var(--ink);font-size:15px}
+.chk input{width:22px;height:22px;min-height:0;accent-color:var(--acc)}
+.alert .big span{font-size:14px;font-weight:600;color:var(--mute)}
+.setup{margin:10px 0 4px;padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);display:grid;gap:10px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg button{font-size:14px;padding:0 8px}
+.seg button.on{background:var(--acc);border-color:var(--acc);color:#1a0d00}
+.minrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.minrow input{width:110px;flex:none}
+.rule{font-size:14px;color:var(--acc);margin-top:8px}
+th.me,td.me{color:var(--acc)}
+td.hit{color:var(--good);font-weight:800}
+.empty{color:var(--mute);text-align:center;padding:28px 10px}
+@media(prefers-reduced-motion:no-preference){.alert{animation:pulse 2.4s ease-in-out 3}@keyframes pulse{50%{box-shadow:0 0 18px rgba(46,229,157,.45)}}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>NBA <span>Odds</span> Alert</h1>
+      <div class="status" id="status">Not loaded yet</div>
+    </div>
+    <button class="pri" id="refresh">Refresh</button>
+  </header>
+  <div id="banner"></div>
+  <div id="alerts"></div>
+  <h2 id="gamesHead">Games</h2>
+  <div id="games"><div class="empty">Add your API key in Settings, or turn on demo mode.</div></div>
+
+  <details id="settings">
+    <summary>Settings</summary>
+    <label for="key">The Odds API key (free at the-odds-api.com)</label>
+    <input id="key" type="password" autocomplete="off" placeholder="Paste your key">
+    <label for="mins">Auto-refresh while a watched game is live</label>
+    <select id="mins">
+      <option value="0">Off (manual only)</option>
+      <option value="5">Every 5 min</option>
+      <option value="10">Every 10 min</option>
+      <option value="15">Every 15 min</option>
+      <option value="30">Every 30 min</option>
+    </select>
+    <p class="small" id="budget"></p>
+    <label>Sportsbooks to check for your price</label>
+    <div id="books" class="books"></div>
+    <label for="demo">Data source</label>
+    <select id="demo"><option value="0">Live (uses API credits)</option><option value="1">Demo data (free, fake games)</option></select>
+    <div class="row">
+      <button id="save" class="pri">Save</button>
+      <button id="notif">Enable notifications</button>
+      <button id="test">Test alert</button>
+    </div>
+    <p class="small">How it works: tap Watch on a game, pick your team and the odds you want. While the game is live, the app checks your sportsbooks. If your team is losing and any of those books offers your price or longer, you get one alert for that game. Bet responsibly; 21+ and only where legal. Help: 1-800-GAMBLER.</p>
+  </details>
+</div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+};
+const API = 'https://api.the-odds-api.com/v4/sports/basketball_nba';
+let cfg = Object.assign({key:'', mins:10, demo:1}, store.get('cfg3', {}));
+let watch = store.get('watch3', {});        // {eventId: {team, min, at}}
+let alerted = store.get('alerted3', {});    // {eventId: time}
+let hidden = new Set(store.get('hiddenBooks', []));
+let seenBooks = new Set(store.get('seenBooks', []));
+let timer = null, swReg = null, lastLive = false, lastList = [], openSetup = null;
+
+const dec = a => a > 0 ? 1 + a/100 : 1 + 100/(-a);
+const fmt = a => a > 0 ? '+' + a : String(a);
+const short = t => t.split(' ').pop();
+// "at least +150" means the payout is +150 or bigger
+const meets = (price, min) => dec(price) >= dec(min) - 1e-9;
+
+/* ---------- analysis ---------- */
+function analyze(ev, score){
+  const teams = [ev.away_team, ev.home_team];
+  const rows = [];
+  for (const b of ev.bookmakers || []){
+    const m = (b.markets || []).find(x => x.key === 'h2h');
+    if (!m) continue;
+    const pr = {};
+    for (const o of m.outcomes) pr[o.name] = o.price;
+    if (pr[teams[0]] == null || pr[teams[1]] == null) continue;
+    seenBooks.add(b.title);
+    if (!hidden.has(b.title)) rows.push({book:b.title, pr});
+  }
+  const now = Date.now(), start = Date.parse(ev.commence_time);
+  const completed = !!(score && score.completed);
+  const live = !completed && now >= start;
+  const pts = {};
+  if (score && score.scores) for (const s of score.scores) pts[s.name] = Number(s.score);
+  const w = watch[ev.id];
+  let best = null, signal = null;
+  if (w){
+    for (const r of rows) if (!best || dec(r.pr[w.team]) > dec(best.price)) best = {book:r.book, price:r.pr[w.team]};
+    const opp = teams.find(t => t !== w.team);
+    if (live && pts[w.team] != null){
+      const down = pts[opp] - pts[w.team];
+      if (down > 0 && best && meets(best.price, w.min)) signal = {team:w.team, opp, down, fs:pts[w.team], os:pts[opp], ...best, min:w.min};
+    }
+  }
+  return {teams, rows, live, completed, start, pts, w, best, signal};
+}
+
+/* ---------- data ---------- */
+async function getJSON(path){
+  const sep = path.includes('?') ? '&' : '?';
+  const r = await fetch(API + path + sep + 'apiKey=' + encodeURIComponent(cfg.key));
+  const left = r.headers.get('x-requests-remaining');
+  if (left != null) store.set('credits', left);
+  if (r.status === 401) throw new Error('API key was rejected. Check it in Settings.');
+  if (r.status === 429) throw new Error('Out of API credits for this month (or too many requests).');
+  if (!r.ok) throw new Error('Odds service error ' + r.status);
+  return r.json();
+}
+async function loadLive(){
+  const odds = await getJSON('/odds/?regions=us&markets=h2h&oddsFormat=american');
+  const started = odds.some(e => Date.parse(e.commence_time) <= Date.now());
+  const scores = started ? await getJSON('/scores/') : [];
+  return {odds, scores};
+}
+function demoData(){
+  const now = Date.now(), H = 3600e3;
+  const mk = (id, away, home, start, lines) => ({id, away_team:away, home_team:home, commence_time:new Date(start).toISOString(),
+    bookmakers: lines.map(([title, a, h]) => ({key:title, title, markets:[{key:'h2h', outcomes:[{name:away, price:a},{name:home, price:h}]}]}))});
+  return {
+    odds: [
+      mk('d1','Charlotte Hornets','Boston Celtics', now - 1.2*H, [['DraftKings',-180,150],['FanDuel',-190,158],['BetMGM',-175,145],['Caesars',-185,155],['ESPN BET',-200,165]]),
+      mk('d2','Denver Nuggets','Utah Jazz', now - 0.8*H, [['DraftKings',-240,195],['FanDuel',-250,205],['BetMGM',-230,190],['Caesars',-245,200],['ESPN BET',-235,192]]),
+      mk('d3','Golden State Warriors','Phoenix Suns', now + 2*H, [['DraftKings',120,-142],['FanDuel',124,-146],['BetMGM',118,-140],['Caesars',122,-145],['ESPN BET',125,-150]])
+    ],
+    scores: [
+      {id:'d1', completed:false, scores:[{name:'Charlotte Hornets', score:'58'},{name:'Boston Celtics', score:'49'}]},
+      {id:'d2', completed:false, scores:[{name:'Denver Nuggets', score:'71'},{name:'Utah Jazz', score:'64'}]}
+    ]
+  };
+}
+
+/* ---------- render ---------- */
+function render(list){
+  const alerts = list.filter(g => g.a.signal);
+  $('alerts').innerHTML = alerts.length ? '<h2>Your price is up</h2>' + alerts.map(g => {
+    const s = g.a.signal;
+    return `<div class="alert"><div><b>${esc(s.team)}</b> are losing — your price hit</div>
+      <div class="big">${esc(fmt(s.price))} <span>at ${esc(s.book)}</span></div>
+      <div class="small">${esc(short(s.team))} ${esc(s.fs)}, ${esc(short(s.opp))} ${esc(s.os)} (down ${esc(s.down)}). You asked for ${esc(fmt(s.min))} or longer.</div></div>`;
+  }).join('') : '';
+
+  if (!list.length){ $('games').innerHTML = '<div class="empty">No NBA games with odds right now.</div>'; return; }
+  const n = Object.keys(watch).length;
+  $('gamesHead').textContent = n ? `Games · watching ${n}` : 'Games';
+  list.sort((x, y) => (!!y.a.w - !!x.a.w) || (y.a.live - x.a.live) || (x.a.start - y.a.start));
+  $('games').innerHTML = (n ? '' : '<p class="small">Tap Watch on a game, then pick your team and the odds you want to be alerted at.</p>') + list.map(({ev, a}) => {
+    const [aw, hm] = a.teams;
+    const w = a.w;
+    const btn = a.completed ? '' : `<button class="watch${w ? ' on' : ''}" data-act="toggle" data-id="${esc(ev.id)}">${w ? '✓ Watching' : 'Watch'}</button>`;
+    const state = a.completed ? '<span class="pill">Final</span>' : a.live ? '<span class="pill live">LIVE</span>'
+      : '<span class="pill">' + esc(new Date(a.start).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'})) + '</span>';
+    const sig = a.signal ? '<span class="pill val">ALERT</span>' : '';
+    const sc = t => a.pts[t] != null ? a.pts[t] : '';
+    const trailing = t => a.pts[aw] != null && a.pts[t] < Math.max(a.pts[aw], a.pts[hm]) ? ' trail' : '';
+    const setup = w && openSetup === ev.id ? `<div class="setup">
+        <div class="small">Alert me when this team is losing:</div>
+        <div class="seg">${[aw, hm].map(t => `<button data-act="team" data-id="${esc(ev.id)}" data-team="${esc(t)}" class="${w.team === t ? 'on' : ''}">${esc(short(t))}</button>`).join('')}</div>
+        <div class="minrow"><label for="min-${esc(ev.id)}" style="margin:0">…and their odds are at least</label>
+          <input id="min-${esc(ev.id)}" data-id="${esc(ev.id)}" class="minput" type="text" inputmode="numeric" value="${esc(fmt(w.min))}"></div>
+        <div class="small">Use a number like +150, +200 or −110. Longer odds = bigger payout.</div>
+        <button data-act="done" data-id="${esc(ev.id)}" class="pri">Done</button>
+      </div>` : '';
+    const rule = w && openSetup !== ev.id ? `<div class="rule">Alert if ${esc(short(w.team))} are losing and their odds reach ${esc(fmt(w.min))} or longer · <a href="#" data-act="edit" data-id="${esc(ev.id)}" style="color:inherit">Edit</a></div>` : '';
+    const col = t => w && w.team === t ? ' me' : '';
+    const table = a.rows.length ? `<div class="scroll"><table><thead><tr><th>Moneyline</th><th class="${col(aw)}">${esc(short(aw))}</th><th class="${col(hm)}">${esc(short(hm))}</th></tr></thead><tbody>${
+      a.rows.map(r => `<tr><td>${esc(r.book)}</td>${[aw, hm].map(t => `<td class="${col(t)}${w && w.team === t && meets(r.pr[t], w.min) ? ' hit' : ''}">${esc(fmt(r.pr[t]))}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
+      : '<div class="foot">None of your selected sportsbooks have odds on this game right now.</div>';
+    return `<div class="game${a.signal ? ' hot' : ''}${w ? ' picked' : ''}">
+      <div class="top"><div>${state} ${sig}</div>${btn}</div>
+      <div class="teams"><div class="${trailing(aw)}">${esc(aw)}</div><div class="sc">${esc(sc(aw))}</div>
+        <div class="${trailing(hm)}">${esc(hm)}</div><div class="sc">${esc(sc(hm))}</div></div>
+      ${setup}${rule}${table}
+      ${w ? '<div class="foot">Green = a book already at your price.</div>' : ''}
+    </div>`;
+  }).join('');
+}
+
+/* ---------- notifications ---------- */
+async function notify(title, body, tag){
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try{
+    if (swReg) await swReg.showNotification(title, {body, tag, icon:'icon-192.png', badge:'icon-192.png'});
+    else new Notification(title, {body, tag});
+  }catch(e){}
+}
+
+/* ---------- main loop ---------- */
+function process(list){
+  lastList = list;
+  render(list);
+  for (const {ev, a} of list){
+    const s = a.signal;
+    if (!s || alerted[ev.id]) continue;
+    alerted[ev.id] = Date.now();
+    notify(`${short(s.team)} ${fmt(s.price)} at ${s.book}`, `${s.team} trail the ${short(s.opp)} ${s.fs}–${s.os}. Your target was ${fmt(s.min)}.`, ev.id);
+  }
+  const cutoff = Date.now() - 2*864e5;
+  for (const k in alerted) if (alerted[k] < cutoff) delete alerted[k];
+  for (const k in watch) if (!list.some(g => g.ev.id === k) && watch[k].at < cutoff) delete watch[k];
+  store.set('alerted3', alerted); store.set('watch3', watch);
+  store.set('seenBooks', [...seenBooks]); drawBooks();
+  lastLive = list.some(g => g.a.live && g.a.w);
+  schedule();
+}
+async function refresh(){
+  $('refresh').disabled = true; $('status').textContent = 'Loading…';
+  try{
+    if (!cfg.demo && !cfg.key) throw new Error('Add your API key in Settings, or switch to demo data.');
+    const {odds, scores} = cfg.demo ? demoData() : await loadLive();
+    const byId = Object.fromEntries(scores.map(s => [s.id, s]));
+    process(odds.map(ev => ({ev, sc: byId[ev.id], a: analyze(ev, byId[ev.id])})));
+    const credits = store.get('credits', null);
+    $('status').textContent = (cfg.demo ? 'Demo data · ' : '') + 'Updated ' + new Date().toLocaleTimeString([], {hour:'numeric', minute:'2-digit'})
+      + (credits != null && !cfg.demo ? ' · ' + credits + ' credits left' : '');
+    $('banner').innerHTML = cfg.demo ? '<div class="banner warn">Showing demo games. Add your key and switch to Live in Settings.</div>' : '';
+  }catch(e){
+    $('banner').innerHTML = '<div class="banner warn">' + esc(e.message) + '</div>';
+    $('status').textContent = 'Last refresh failed';
+  }
+  $('refresh').disabled = false;
+}
+function schedule(){
+  clearTimeout(timer);
+  if (cfg.mins > 0 && lastLive && !cfg.demo) timer = setTimeout(refresh, cfg.mins * 60e3);
+}
+// re-check the last data after a settings change, without spending credits
+function rerun(){
+  if (!lastList.length) return;
+  process(lastList.map(({ev, sc}) => ({ev, sc, a: analyze(ev, sc)})));
+}
+function showBudget(){
+  const m = Number($('mins').value);
+  $('budget').textContent = m ? `Each refresh during a game uses 2 credits. Every ${m} min for a 2.5-hour game ≈ ${Math.ceil(150/m)*2} credits per night. The free plan has 500 a month.`
+    : 'Each refresh uses 1–2 credits. The free plan has 500 a month.';
+}
+function parseOdds(v){
+  const n = parseInt(String(v).replace(/[^\d-]/g, ''), 10);
+  if (!Number.isFinite(n) || Math.abs(n) < 100) return null;
+  return n;
+}
+
+/* ---------- events ---------- */
+$('games').addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  e.preventDefault();
+  const id = el.dataset.id, act = el.dataset.act;
+  const g = lastList.find(x => x.ev.id === id);
+  if (act === 'toggle'){
+    if (watch[id]){ delete watch[id]; if (openSetup === id) openSetup = null; }
+    else { watch[id] = {team: g ? g.ev.home_team : '', min: 150, at: Date.now()}; openSetup = id; }
+  } else if (act === 'team'){ watch[id].team = el.dataset.team; }
+  else if (act === 'edit'){ openSetup = id; }
+  else if (act === 'done'){
+    const v = parseOdds($('min-' + id).value);
+    if (v == null){ $('min-' + id).focus(); $('min-' + id).style.borderColor = 'var(--bad)'; return; }
+    watch[id].min = v; openSetup = null; delete alerted[id];
+  }
+  store.set('watch3', watch); rerun();
+});
+$('games').addEventListener('change', e => {
+  if (!e.target.classList.contains('minput')) return;
+  const v = parseOdds(e.target.value), id = e.target.dataset.id;
+  if (v != null && watch[id]){ watch[id].min = v; store.set('watch3', watch); }
+});
+function drawBooks(){
+  const all = [...seenBooks].sort();
+  $('books').innerHTML = all.length ? all.map(b => `<label class="chk"><input type="checkbox" value="${esc(b)}"${hidden.has(b) ? '' : ' checked'}> ${esc(b)}</label>`).join('')
+    : '<p class="small">Sportsbooks appear here after the first refresh.</p>';
+}
+$('books').addEventListener('change', e => {
+  const b = e.target.value; if (!b) return;
+  e.target.checked ? hidden.delete(b) : hidden.add(b);
+  store.set('hiddenBooks', [...hidden]); rerun();
+});
+function fill(){ $('key').value = cfg.key; $('mins').value = String(cfg.mins); $('demo').value = cfg.demo ? '1' : '0'; showBudget(); }
+$('mins').addEventListener('change', showBudget);
+$('save').addEventListener('click', () => {
+  cfg = {key: $('key').value.trim(), mins: Number($('mins').value), demo: $('demo').value === '1'};
+  store.set('cfg3', cfg); $('settings').open = false; refresh();
+});
+$('notif').addEventListener('click', async () => {
+  if (!('Notification' in window)){ $('banner').innerHTML = '<div class="banner warn">This browser has no notifications. On iPhone or iPad, add the app to your Home Screen first, then open it from there.</div>'; return; }
+  const p = await Notification.requestPermission();
+  $('notif').textContent = p === 'granted' ? 'Notifications on' : 'Notifications blocked';
+});
+$('test').addEventListener('click', () => notify('Celtics +165 at ESPN BET', 'Boston Celtics trail the Hornets 49–58. Your target was +150. (Test alert)', 'test'));
+$('refresh').addEventListener('click', refresh);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && !cfg.demo && cfg.key) refresh(); });
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
+if ('Notification' in window && Notification.permission === 'granted') $('notif').textContent = 'Notifications on';
+fill();
+drawBooks();
+refresh();
+}
+</script>
+</body>
+</html>
